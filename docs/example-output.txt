@@ -1,0 +1,134 @@
+========================================================================
+MULTI-AGENT LOGISTICS TRIAGE
+Intake -> Router -> Specialist -> Human-approval gate -> Audit trace
+========================================================================
+
+[AUTO ] EVT-001  Truck delayed on A2 near Eindhoven
+  delay/medium (confidence 0.95) -> delay-specialist
+  Plan: Re-plan delivery window and notify customer of new ETA (A2, Eindhoven, NL).
+    - Confirm current vehicle position and revised ETA
+    - Check whether a later delivery slot avoids SLA penalty
+    - Send proactive ETA update to customer
+    - Log delay reason code for carrier scorecard
+  Approval: within auto-resolution policy (severity, cost, confidence)
+  Status: auto_resolved
+    trace 1. [intake] received: EVT-001: Truck delayed on A2 near Eindhoven
+    trace 2. [intake-classifier] classified: delay/medium (confidence 0.95) - Matched delay signals: delay, late, stuck, traffic
+    trace 3. [router] routed: -> delay-specialist
+    trace 4. [delay-specialist] planned: Re-plan delivery window and notify customer of new ETA (A2, Eindhoven, NL).
+    trace 5. [human-approval-gate] auto_approved: within auto-resolution policy (severity, cost, confidence)
+    trace 6. [orchestrator] completed: status=auto_resolved
+
+[AUTO ] EVT-002  Crushed pallet found at unloading
+  damage/high (confidence 0.95) -> damage-specialist
+  Plan: Quarantine damaged goods, open claim, arrange replacement (Distribution centre, Venlo, NL).
+    - Quarantine damaged units and attach photo evidence
+    - Open carrier/insurance claim with shipment reference
+    - Decide repair, replace, or refund with customer
+    - Root-cause note for handling team
+  Approval: within auto-resolution policy (severity, cost, confidence)
+  Status: auto_resolved
+    trace 1. [intake] received: EVT-002: Crushed pallet found at unloading
+    trace 2. [intake-classifier] classified: damage/high (confidence 0.95) - Matched damage signals: broken, crushed, torn
+    trace 3. [router] routed: -> damage-specialist
+    trace 4. [damage-specialist] planned: Quarantine damaged goods, open claim, arrange replacement (Distribution centre, Venlo, NL).
+    trace 5. [human-approval-gate] auto_approved: within auto-resolution policy (severity, cost, confidence)
+    trace 6. [orchestrator] completed: status=auto_resolved
+
+[AUTO ] EVT-003  Customs inspection hold at border
+  customs/low (confidence 0.95) -> customs-specialist
+  Plan: Resolve customs hold: documents, tariff code, duty (Border crossing, DE/NL).
+    - Identify missing/incorrect clearance documents
+    - Correct tariff code and resubmit declaration
+    - Confirm duty assessment and who pays it
+    - Release shipment and update ETA
+  Approval: within auto-resolution policy (severity, cost, confidence)
+  Status: auto_resolved
+    trace 1. [intake] received: EVT-003: Customs inspection hold at border
+    trace 2. [intake-classifier] classified: customs/low (confidence 0.95) - Matched customs signals: customs, border, tariff, duty, inspection, documents, clearance
+    trace 3. [router] routed: -> customs-specialist
+    trace 4. [customs-specialist] planned: Resolve customs hold: documents, tariff code, duty (Border crossing, DE/NL).
+    trace 5. [human-approval-gate] auto_approved: within auto-resolution policy (severity, cost, confidence)
+    trace 6. [orchestrator] completed: status=auto_resolved
+
+[AUTO ] EVT-004  Warehouse full, inbound overflow
+  capacity/high (confidence 0.95) -> capacity-specialist
+  Plan: Relieve capacity bottleneck with overflow/re-routing (Warehouse, Veghel, NL).
+    - Quantify overflow volume and time window
+    - Book overflow storage or spot capacity
+    - Re-route inbound/outbound to balance load
+    - Alert planning team to structural capacity gap
+  Approval: within auto-resolution policy (severity, cost, confidence)
+  Status: auto_resolved
+    trace 1. [intake] received: EVT-004: Warehouse full, inbound overflow
+    trace 2. [intake-classifier] classified: capacity/high (confidence 0.95) - Matched capacity signals: capacity, full, no space, overbooked, overflow, warehouse full
+    trace 3. [router] routed: -> capacity-specialist
+    trace 4. [capacity-specialist] planned: Relieve capacity bottleneck with overflow/re-routing (Warehouse, Veghel, NL).
+    trace 5. [human-approval-gate] auto_approved: within auto-resolution policy (severity, cost, confidence)
+    trace 6. [orchestrator] completed: status=auto_resolved
+
+[HUMAN] EVT-005  Cold chain pharma shipment delayed
+  delay/critical (confidence 0.85) -> delay-specialist
+  Plan: Re-plan delivery window and notify customer of new ETA (A58, Tilburg, NL).
+    - Confirm current vehicle position and revised ETA
+    - Check whether a later delivery slot avoids SLA penalty
+    - Send proactive ETA update to customer
+    - Log delay reason code for carrier scorecard
+  Approval: critical severity; estimated cost EUR 25,000 >= EUR 5,000 threshold
+  Status: pending_human_approval
+    trace 1. [intake] received: EVT-005: Cold chain pharma shipment delayed
+    trace 2. [intake-classifier] classified: delay/critical (confidence 0.85) - Matched delay signals: delay, breakdown
+    trace 3. [router] routed: -> delay-specialist
+    trace 4. [delay-specialist] planned: Re-plan delivery window and notify customer of new ETA (A58, Tilburg, NL).
+    trace 5. [human-approval-gate] approval_required: critical severity; estimated cost EUR 25,000 >= EUR 5,000 threshold
+    trace 6. [orchestrator] completed: status=pending_human_approval
+
+[HUMAN] EVT-006  Customer asks about invoice format
+  unknown/low (confidence 0.30) -> human-review-queue
+  Plan: Unclassified event: a human decides category and owner.
+    - Human reads the event
+    - Assign category and specialist
+    - Reply to requester
+  Approval: low classification confidence (0.30)
+  Status: pending_human_approval
+    trace 1. [intake] received: EVT-006: Customer asks about invoice format
+    trace 2. [intake-classifier] classified: unknown/low (confidence 0.30) - No category signals matched; routed for human review
+    trace 3. [router] routed: -> human-review-queue
+    trace 4. [human-review-queue] planned: Unclassified event: a human decides category and owner.
+    trace 5. [human-approval-gate] approval_required: low classification confidence (0.30)
+    trace 6. [orchestrator] completed: status=pending_human_approval
+
+[HUMAN] EVT-007  Wet cartons after roof leak
+  damage/high (confidence 0.95) -> damage-specialist
+  Plan: Quarantine damaged goods, open claim, arrange replacement (Warehouse, Eindhoven, NL).
+    - Quarantine damaged units and attach photo evidence
+    - Open carrier/insurance claim with shipment reference
+    - Decide repair, replace, or refund with customer
+    - Root-cause note for handling team
+  Approval: estimated cost EUR 15,000 >= EUR 5,000 threshold
+  Status: pending_human_approval
+    trace 1. [intake] received: EVT-007: Wet cartons after roof leak
+    trace 2. [intake-classifier] classified: damage/high (confidence 0.95) - Matched damage signals: damage, wet, leak
+    trace 3. [router] routed: -> damage-specialist
+    trace 4. [damage-specialist] planned: Quarantine damaged goods, open claim, arrange replacement (Warehouse, Eindhoven, NL).
+    trace 5. [human-approval-gate] approval_required: estimated cost EUR 15,000 >= EUR 5,000 threshold
+    trace 6. [orchestrator] completed: status=pending_human_approval
+
+[AUTO ] EVT-008  No driver available for evening route
+  capacity/medium (confidence 0.95) -> capacity-specialist
+  Plan: Relieve capacity bottleneck with overflow/re-routing (Depot, Helmond, NL).
+    - Quantify overflow volume and time window
+    - Book overflow storage or spot capacity
+    - Re-route inbound/outbound to balance load
+    - Alert planning team to structural capacity gap
+  Approval: within auto-resolution policy (severity, cost, confidence)
+  Status: auto_resolved
+    trace 1. [intake] received: EVT-008: No driver available for evening route
+    trace 2. [intake-classifier] classified: capacity/medium (confidence 0.95) - Matched capacity signals: capacity, overbooked, no driver
+    trace 3. [router] routed: -> capacity-specialist
+    trace 4. [capacity-specialist] planned: Relieve capacity bottleneck with overflow/re-routing (Depot, Helmond, NL).
+    trace 5. [human-approval-gate] auto_approved: within auto-resolution policy (severity, cost, confidence)
+    trace 6. [orchestrator] completed: status=auto_resolved
+
+------------------------------------------------------------------------
+Summary: 8 events | auto_resolved=5 | pending_human_approval=3
